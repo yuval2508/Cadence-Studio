@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import http from 'http';
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -192,6 +193,7 @@ const SYNC_SCHEMA = {
 
 async function createServer() {
   const app = express();
+  const httpServer = http.createServer(app);
 
   // 1. Extract Lyrics + Timestamps directly from Song Audio
   app.post(
@@ -411,7 +413,10 @@ async function createServer() {
   if (!IS_PROD) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: { server: httpServer },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -423,7 +428,7 @@ async function createServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Cadence Studio server listening on http://0.0.0.0:${PORT}`);
   });
 }
